@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { dayNumber, type Day } from '~/core/dates';
-import { garden } from './store';
+import type { HabitRecord } from '~/core/types';
+import { firstDay, garden } from './store';
 
 /**
  * The day being looked at. Kept outside React state because the garden redraws
@@ -9,11 +10,27 @@ import { garden } from './store';
 let day: Day | null = null;
 const listeners = new Set<() => void>();
 
+let known: { habits: readonly HabitRecord[]; today: Day; first: Day } | null = null;
+/** The first day there is something to look at. */
+const first = (): Day => {
+  const { habits, today } = garden.get();
+  if (known?.habits !== habits || known.today !== today) known = { habits, today, first: firstDay(habits, today) };
+  return known.first;
+};
+
+// A day can stop existing, as when the sample is undone. Then it's today again.
+garden.subscribe(() => {
+  if (day !== null && (day >= garden.get().today || day < first())) day = null;
+});
+
 export const viewDay = {
-  get: (): Day => (day === null || day > garden.get().today ? garden.get().today : day),
-  isToday: () => day === null || day >= garden.get().today,
+  get: (): Day => day ?? garden.get().today,
+  isToday: () => day === null,
+  /** `null` is today, and stays today when midnight passes. */
   set(next: Day | null) {
-    const value = next !== null && next >= garden.get().today ? null : next;
+    const { today } = garden.get();
+    const earliest = next === null || next >= first() ? next : first();
+    const value = earliest !== null && earliest >= today ? null : earliest;
     if (value === day) return;
     day = value;
     for (const listener of listeners) listener();

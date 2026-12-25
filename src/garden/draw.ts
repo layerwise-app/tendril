@@ -42,7 +42,7 @@ export function drawPlant(pen: Pen, plant: Plant, options: DrawOptions) {
     Math.max(unit * 3.4, height * 0.085)
   );
   const count = plant.stems.length;
-  const spread = Math.min(height * 0.085, (height * 0.3) / count);
+  const spread = Math.min(height * 0.05, (height * 0.13) / count);
 
   // Older stems stand behind the newest.
   for (let k = 0; k < count; k++) {
@@ -51,7 +51,7 @@ export function drawPlant(pen: Pen, plant: Plant, options: DrawOptions) {
     const place = count === 1 ? 0 : k - (count - 1) / 2;
     // Alternate sides so the newest stem ends up near the middle.
     const slot = count === 1 ? 0 : (k % 2 ? 1 : -1) * Math.ceil((count - 1 - k) / 2);
-    const lean = count === 1 ? 0 : slot * 0.055 + place * 0.008;
+    const lean = count === 1 ? 0 : slot * 0.03 + place * 0.005;
     drawStem(pen, stem, {
       x: x + slot * spread,
       y,

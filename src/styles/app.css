@@ -256,8 +256,9 @@ html.has-garden .first-run[data-loading='true'] {
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
+    /* Not a tiny duration: that would give every element a transition on every
+       property, so new sizes would arrive 1 frame late. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   .bulb:active {
@@ -324,6 +325,7 @@ html.has-garden .first-run[data-loading='true'] {
   --color-soil-muted: var(--soil-muted);
   --color-soil-line: var(--soil-line);
   --color-soil-raised: var(--soil-raised);
+  --color-bank: var(--bank);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);

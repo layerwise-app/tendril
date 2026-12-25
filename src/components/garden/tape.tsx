@@ -1,10 +1,8 @@
 import { useTheme } from 'next-themes';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { garden } from '~/app/store';
+import { Ruler, STEP } from '~/app/ruler';
 import { useViewDay, viewDay } from '~/app/view';
 import { dayFrom, dayNumber, formatDate, formatMonthShort, weekdayOf } from '~/core/dates';
-
-const STEP = 10;
 
 /**
  * The ground line is a ruler with a mark for every day. Pull it to the right
@@ -20,8 +18,8 @@ export function Tape({ first, today, weekStart }: { first: string; today: string
   const start = dayNumber(first);
   const end = dayNumber(today);
   const span = end - start;
-  /** The scroll position we set ourselves, which must not move the day. */
-  const placed = useRef(-1);
+  const number = dayNumber(day);
+  const [ruler] = useState(() => new Ruler((chosen) => viewDay.set(dayFrom(chosen))));
 
   const look = useRef<{ theme: string; ink: string; strong: string; font: string } | null>(null);
 
@@ -53,11 +51,11 @@ export function Tape({ first, today, weekStart }: { first: string; today: string
     pen.lineCap = 'round';
     const from = Math.max(start, Math.floor(position - half / STEP) - 4);
     const to = Math.min(end, Math.ceil(position + half / STEP) + 1);
-    for (let number = from; number <= to; number++) {
-      const x = half + (number - position) * STEP;
-      const date = dayFrom(number);
+    for (let mark = from; mark <= to; mark++) {
+      const x = half + (mark - position) * STEP;
+      const date = dayFrom(mark);
       const isMonth = date.endsWith('-01');
-      const isWeek = weekdayOf(number) === weekStart;
+      const isWeek = weekdayOf(mark) === weekStart;
       pen.globalAlpha = isMonth ? 1 : isWeek ? 0.9 : 0.5;
       pen.strokeStyle = isMonth ? strong : ink;
       pen.beginPath();
@@ -76,22 +74,21 @@ export function Tape({ first, today, weekStart }: { first: string; today: string
 
   useLayoutEffect(() => {
     const element = box.current!;
-    const measure = new ResizeObserver(() => setWidth(element.clientWidth));
+    const measure = new ResizeObserver(() => {
+      // Turning the phone ends a drag: the browser may have moved the ruler.
+      ruler.release();
+      setWidth(element.clientWidth);
+    });
     measure.observe(element);
     return () => measure.disconnect();
-  }, []);
+  }, [ruler]);
 
-  // Follow a day that was chosen elsewhere, by key or by the Today button.
+  // The range, the size, or the day changed. None of these is a drag.
   useLayoutEffect(() => {
-    const element = box.current!;
     if (!width) return;
-    const want = (dayNumber(day) - start) * STEP;
-    if (Math.abs(element.scrollLeft - want) >= STEP / 2 + 1) {
-      placed.current = want;
-      element.scrollLeft = want;
-    }
+    ruler.show(box.current!, { start, end, day: number });
     draw();
-  }, [day, width, start, draw]);
+  }, [ruler, number, start, end, width, draw]);
 
   // The new colors are in place one frame after the theme changes.
   useEffect(() => {
@@ -99,80 +96,115 @@ export function Tape({ first, today, weekStart }: { first: string; today: string
     return () => cancelAnimationFrame(next);
   }, [resolvedTheme, draw]);
 
+  const redraw = useRef(draw);
+  redraw.current = draw;
+
   useEffect(() => {
     const element = box.current!;
-    let settle: ReturnType<typeof setTimeout>;
-    const onScroll = () => {
-      draw();
-      if (Math.abs(element.scrollLeft - placed.current) < 1.5) {
-        placed.current = -1;
-        return;
-      }
-      placed.current = -1;
-      const number = Math.min(end, Math.max(start, start + Math.round(element.scrollLeft / STEP)));
-      viewDay.set(number >= dayNumber(garden.get().today) ? null : dayFrom(number));
-      clearTimeout(settle);
-      settle = setTimeout(() => {
-        if (element.dataset.dragging === 'true') return;
-        const rest = Math.round(element.scrollLeft / STEP) * STEP;
-        if (Math.abs(rest - element.scrollLeft) > 0.5) element.scrollTo({ left: rest, behavior: 'smooth' });
+    /** A finger or the mouse button is down, or the mouse's pull still glides. */
+    let down = false;
+    let glide = 0;
+    let resting: ReturnType<typeof setTimeout>;
+    let seen = 0;
+    // A flick goes on after the finger is gone, so the hand is only off once
+    // the ruler stands still.
+    const rest = () => {
+      clearTimeout(resting);
+      seen = element.scrollLeft;
+      resting = setTimeout(() => {
+        if (down || glide || !ruler.held) return;
+        if (element.scrollLeft !== seen) return rest();
+        ruler.release();
+        const line = Math.round(seen / STEP) * STEP;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (Math.abs(line - seen) > 0.5) element.scrollTo({ left: line, behavior: still ? 'auto' : 'smooth' });
       }, 140);
     };
-    element.addEventListener('scroll', onScroll, { passive: true });
+    const onScroll = () => {
+      ruler.scrolled(element);
+      redraw.current();
+      if (ruler.held) rest();
+    };
+    const hold = () => {
+      cancelAnimationFrame(glide);
+      glide = 0;
+      ruler.hold();
+    };
+
+    const touch = () => {
+      down = true;
+      hold();
+    };
+    const lift = () => {
+      down = false;
+      rest();
+    };
+    const wheel = (event: WheelEvent) => {
+      if (!event.deltaX && !event.shiftKey) return;
+      hold();
+      rest();
+    };
 
     // Touch scrolls by itself. A mouse gets the same pull, with a little glide.
-    let grabbed: { x: number; left: number; id: number } | null = null;
+    let x = 0;
     let speed = 0;
-    let glide = 0;
-    const down = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || event.button !== 0) return;
-      cancelAnimationFrame(glide);
-      grabbed = { x: event.clientX, left: element.scrollLeft, id: event.pointerId };
+    const press = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.button !== 0) return;
+      touch();
+      x = event.clientX;
       speed = 0;
       element.setPointerCapture(event.pointerId);
       element.dataset.dragging = 'true';
     };
-    const move = (event: PointerEvent) => {
-      if (!grabbed) return;
-      const left = grabbed.left - (event.clientX - grabbed.x);
-      speed = speed * 0.6 + (left - element.scrollLeft) * 0.4;
-      element.scrollLeft = left;
+    const pull = (event: PointerEvent) => {
+      if (element.dataset.dragging !== 'true' || !ruler.held) return;
+      const by = x - event.clientX;
+      x = event.clientX;
+      speed = speed * 0.6 + by * 0.4;
+      element.scrollLeft += by;
     };
-    const up = () => {
-      if (!grabbed) return;
-      grabbed = null;
+    const drop = () => {
+      if (element.dataset.dragging !== 'true') return;
       element.dataset.dragging = 'false';
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const step = () => {
         speed *= 0.94;
+        glide = 0;
+        // A key or a button may have chosen another day meanwhile.
+        if (!ruler.held || Math.abs(speed) <= 0.6) return lift();
         element.scrollLeft += speed;
-        if (Math.abs(speed) > 0.6) glide = requestAnimationFrame(step);
-        else onScroll();
+        glide = requestAnimationFrame(step);
       };
-      if (!still) step();
-      else onScroll();
+      if (still) lift();
+      else step();
     };
-    element.addEventListener('pointerdown', down);
-    element.addEventListener('pointermove', move);
-    element.addEventListener('pointerup', up);
-    element.addEventListener('pointercancel', up);
+
+    const listeners: [string, (event: never) => void][] = [
+      ['scroll', onScroll],
+      ['touchstart', touch],
+      ['touchend', lift],
+      ['touchcancel', lift],
+      ['wheel', wheel],
+      ['pointerdown', press],
+      ['pointermove', pull],
+      ['pointerup', drop],
+      ['pointercancel', drop]
+    ];
+    for (const [name, listener] of listeners) element.addEventListener(name, listener as EventListener, { passive: true });
     return () => {
-      clearTimeout(settle);
+      clearTimeout(resting);
       cancelAnimationFrame(glide);
-      element.removeEventListener('scroll', onScroll);
-      element.removeEventListener('pointerdown', down);
-      element.removeEventListener('pointermove', move);
-      element.removeEventListener('pointerup', up);
-      element.removeEventListener('pointercancel', up);
+      ruler.release();
+      for (const [name, listener] of listeners) element.removeEventListener(name, listener as EventListener);
     };
-  }, [draw, start, end]);
+  }, [ruler]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const jump = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: -30, PageDown: 30, Home: -span, End: span }[event.key];
     if (jump === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    viewDay.set(dayFrom(Math.min(end, Math.max(start, dayNumber(day) + jump))));
+    viewDay.set(dayFrom(Math.min(end, Math.max(start, number + jump))));
   };
 
   return (
@@ -186,7 +218,7 @@ export function Tape({ first, today, weekStart }: { first: string; today: string
         aria-label='Day shown in the garden'
         aria-valuemin={0}
         aria-valuemax={span}
-        aria-valuenow={dayNumber(day) - start}
+        aria-valuenow={number - start}
         aria-valuetext={formatDate(day)}
         onKeyDown={onKeyDown}
       >

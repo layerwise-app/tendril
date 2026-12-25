@@ -52,6 +52,8 @@
   --soil-muted: #a9bfae;
   --soil-line: #3b5c4a;
   --soil-raised: #21483a;
+  /* The low bank the second row stands on. */
+  --bank: #e2e6cd;
 
   --radius: 0.625rem;
   --spacing: 0.25rem;
@@ -95,6 +97,7 @@
   --soil-muted: #94a1ba;
   --soil-line: #2c3654;
   --soil-raised: #1a2340;
+  --bank: #222d4b;
 
   --shadow-lg: 0 24px 60px -16px rgb(0 0 0 / 0.6);
 }

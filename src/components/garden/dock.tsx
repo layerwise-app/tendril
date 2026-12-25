@@ -88,7 +88,7 @@ export function Dock({ habits }: { habits: HabitRecord[] }) {
       data-dock
       style={aligned ? { gridTemplateColumns: `repeat(${habits.length}, minmax(88px, 260px))` } : undefined}
       className={cn(
-        'grid max-h-[42dvh] w-full justify-center gap-y-3 overflow-y-auto overscroll-contain pt-2 pb-3 [scrollbar-width:none]',
+        'grid max-h-[max(9rem,min(42dvh,100dvh-28rem))] w-full justify-center gap-y-3 overflow-y-auto overscroll-contain pt-2 pb-3 [scrollbar-width:none]',
         aligned ? 'px-10 pb-6' : 'mx-auto max-w-md grid-cols-4 gap-x-1 px-3 sm:max-w-none sm:grid-cols-[repeat(auto-fill,6rem)]'
       )}
     >

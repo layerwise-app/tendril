@@ -1,14 +1,19 @@
 import { Link } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { speciesById } from '~/config/tendril';
+import { GROWTH, speciesById } from '~/config/tendril';
 import { historyOf, useGarden } from '~/app/store';
+import { bringForward, useFront } from '~/app/ui';
+import { bankAt, planBed, reachOf } from '~/garden/bed-plan';
 import type { HabitRecord } from '~/core/types';
 import { cn } from '~/lib/utils';
 import { PlantCanvas } from './plant-canvas';
 
+/** Room on the canvas for the tip to swing when a check springs in. */
+const SWAY = 12;
+
 /**
- * The bed: every habit's plant side by side, close enough to overlap like a
- * real border. Neighbors stand a step forward or back, so each stays readable.
+ * The bed: every habit's plant in its own place, fully on the screen. The one
+ * pressed last stands in front.
  */
 export function Bed({ habits, selected }: { habits: HabitRecord[]; selected?: string }) {
   const garden = useGarden();
@@ -21,16 +26,9 @@ export function Bed({ habits, selected }: { habits: HabitRecord[]; selected?: st
     return () => measure.disconnect();
   }, []);
 
-  const wide = size.width >= 640;
-  const count = Math.max(1, habits.length);
-  const padding = wide ? 40 : 26;
-  const least = wide ? 88 : 50;
-  const slot = Math.min(wide ? 260 : 200, Math.max(least, (size.width - padding * 2) / count));
-  const labels = wide && slot >= 88;
-  const space = size.height - (labels ? 38 : 6);
-  // Foliage is about a third as wide as the plant is tall.
-  const tallest = Math.max(80, Math.min(space, slot * (wide ? 4.4 : 6.6), 620));
-  const plantWidth = Math.ceil(tallest * 1.06);
+  const front = useFront();
+  const histories = habits.map((habit) => historyOf(habit, garden));
+  const plan = planBed(size, habits.map((habit, i) => reachOf(habit.species, histories[i]!.status.length / 7, GROWTH.weeksPerStem)));
 
   // Bring a plant that was picked by key or in the list into view.
   useLayoutEffect(() => {
@@ -49,55 +47,70 @@ export function Bed({ habits, selected }: { habits: HabitRecord[]; selected?: st
       className='relative min-h-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]'
     >
       {size.width > 0 ? (
-        <ul
-          className='flex h-full min-w-full items-end justify-center'
-          style={{ width: slot * habits.length + padding * 2, paddingInline: padding }}
-        >
-          {habits.map((habit, i) => {
-            const history = historyOf(habit, garden);
-            const back = !labels && slot < 90 && i % 2 === 1;
-            const height = Math.round(tallest * (back ? 1 : slot < 90 && !labels ? 0.84 : 1));
-            const species = speciesById(habit.species);
-            const isSelected = selected === habit.id;
-            return (
-              <li
-                key={habit.id}
-                data-habit={habit.id}
-                className='relative h-full shrink-0'
-                style={{ width: slot, zIndex: back ? 0 : 1 }}
-              >
-                <Link
-                  to='/habit/$id'
-                  params={{ id: habit.id }}
-                  className='group absolute inset-0 rounded-md focus-visible:outline-offset-[-4px]'
-                  aria-label={`${habit.name}, ${species.name}, strength ${Math.round(history.strength.at(-1) ?? 0)} of 100`}
-                  aria-current={isSelected ? 'true' : undefined}
+        <>
+          {plan.bank ? <Bank width={plan.width} height={plan.bank} /> : null}
+          <ul className='relative isolate h-full' style={{ width: plan.width }}>
+            {habits.map((habit, i) => {
+              const spot = plan.spots[i]!;
+              const { area } = spot;
+              const species = speciesById(habit.species);
+              const isSelected = selected === habit.id;
+              return (
+                <li
+                  key={habit.id}
+                  data-habit={habit.id}
+                  data-front={front === habit.id}
+                  className='absolute has-focus-visible:z-2 data-[front=true]:z-3'
+                  style={{ left: area.x, bottom: area.y, width: area.width, height: area.height, zIndex: front === habit.id ? undefined : spot.back ? 0 : 1 }}
                 >
-                  <PlantCanvas
-                    history={history}
-                    species={habit.species}
-                    color={habit.color}
-                    width={Math.round(plantWidth * (height / tallest))}
-                    height={height}
-                    className={cn('pointer-events-none absolute left-1/2 max-w-none -translate-x-1/2', labels ? 'bottom-8' : 'bottom-0')}
-                  />
-                  {labels ? (
-                    <span
-                      className={cn(
-                        'latin absolute -inset-x-4 bottom-1 text-center text-[0.9375rem] leading-6 whitespace-nowrap text-muted-foreground transition-colors group-hover:text-foreground',
-                        isSelected && 'text-foreground underline decoration-1 underline-offset-4'
-                      )}
-                    >
-                      {/* Tight for space, botanists shorten the genus too. */}
-                      {slot < 150 ? species.latin.replace(/^(\w)\w+/, '$1.') : species.latin}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  <Link
+                    to='/habit/$id'
+                    params={{ id: habit.id }}
+                    onPointerDown={() => bringForward(habit.id)}
+                    onClick={() => bringForward(habit.id)}
+                    className='group absolute inset-0 rounded-md focus-visible:outline-offset-[-4px]'
+                    aria-label={`${habit.name}, ${species.name}, strength ${Math.round(histories[i]!.strength.at(-1) ?? 0)} of 100`}
+                    aria-current={isSelected ? 'true' : undefined}
+                  >
+                    <PlantCanvas
+                      history={histories[i]!}
+                      species={habit.species}
+                      color={habit.color}
+                      width={Math.ceil(spot.left + spot.right) + SWAY * 2}
+                      height={spot.height}
+                      foot={spot.left + SWAY}
+                      className='pointer-events-none absolute max-w-none'
+                      style={{ left: spot.x - spot.left - SWAY - area.x, bottom: spot.y - area.y }}
+                    />
+                    {plan.labels ? (
+                      <span
+                        className={cn(
+                          'latin absolute -inset-x-4 bottom-1 text-center text-[0.9375rem] leading-6 whitespace-nowrap text-muted-foreground transition-colors group-hover:text-foreground',
+                          isSelected && 'text-foreground underline decoration-1 underline-offset-4'
+                        )}
+                      >
+                        {/* Tight for space, botanists shorten the genus too. */}
+                        {plan.slot < 150 ? species.latin.replace(/^(\w)\w+/, '$1.') : species.latin}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       ) : null}
     </div>
+  );
+}
+
+/** Low ground behind the first row, for the second one to stand on. */
+function Bank({ width, height }: { width: number; height: number }) {
+  let path = `M0 ${height + 8}`;
+  for (let x = 0; x <= width + 12; x += 12) path += `L${x} ${(height + 8 - bankAt(x, height)).toFixed(1)}`;
+  return (
+    <svg aria-hidden width={width} height={height + 8} className='pointer-events-none absolute bottom-0 left-0 text-bank'>
+      <path d={`${path}V${height + 8}Z`} fill='currentColor' />
+    </svg>
   );
 }

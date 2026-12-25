@@ -44,3 +44,21 @@ export const useSaid = (): string =>
     () => said,
     () => ''
   );
+
+/** The habit pressed last. Its plant stands in front of its neighbors. */
+let front: string | null = null;
+const watching = new Set<() => void>();
+export function bringForward(habitId: string) {
+  if (front === habitId) return;
+  front = habitId;
+  for (const listener of watching) listener();
+}
+export const useFront = (): string | null =>
+  useSyncExternalStore(
+    (listener) => {
+      watching.add(listener);
+      return () => watching.delete(listener);
+    },
+    () => front,
+    () => null
+  );

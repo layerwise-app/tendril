@@ -1,5 +1,5 @@
 import { useTheme } from 'next-themes';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { speciesById } from '~/config/tendril';
 import { viewDay, viewNumber } from '~/app/view';
 import { Status, type History } from '~/core/history';
@@ -14,7 +14,10 @@ type Props = {
   /** CSS pixels. */
   width: number;
   height: number;
+  /** Where the stem stands, from the left. The middle, unless told otherwise. */
+  foot?: number;
   className?: string;
+  style?: CSSProperties;
 };
 
 type Painter = {
@@ -69,7 +72,7 @@ const isDone = (history: History, index: number) =>
 function paint(painter: Painter) {
   painter.dirty = false;
   const { canvas, spring } = painter;
-  const { width, height, species, color, theme } = painter.props;
+  const { width, height, species, color, theme, foot = width / 2 } = painter.props;
   const history = spring?.history ?? painter.props.history;
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.round(width * ratio);
@@ -89,7 +92,7 @@ function paint(painter: Painter) {
   if (index < 0) return;
   const plant = growPlant(history, species, Math.min(index, history.status.length - 1), spring ? Math.max(0, spring.value) : 1);
   const options = {
-    x: width / 2,
+    x: foot,
     y: height - 2,
     height: height * 0.98,
     inks: inksFor(theme, color, speciesById(species).tint)
@@ -98,7 +101,7 @@ function paint(painter: Painter) {
     drawPlant(context, plant, { ...options, sway: spring ? spring.speed * 0.012 : 0 });
     return;
   }
-  const key = [plant.stems.length, plant.length, w, h, theme, species, color].join();
+  const key = [plant.stems.length, plant.length, w, h, foot, theme, species, color].join();
   if (painter.older?.key !== key || painter.older.history !== history) {
     const layer = painter.older?.canvas ?? document.createElement('canvas');
     // Setting the size also clears it.
@@ -186,14 +189,14 @@ export function PlantCanvas(props: Props) {
       } else if (was === is && item.spring) item.spring = null;
     }
     schedule();
-  }, [props.history, props.species, props.color, props.width, props.height, theme]);
+  }, [props.history, props.species, props.color, props.width, props.height, props.foot, theme]);
 
   return (
     <canvas
       ref={ref}
       aria-hidden
       className={props.className}
-      style={{ width: props.width, height: props.height }}
+      style={{ ...props.style, width: props.width, height: props.height }}
     />
   );
 }

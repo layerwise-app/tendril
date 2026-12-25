@@ -3,6 +3,7 @@ import { colorById } from '~/config/tendril';
 import { garden } from '~/app/store';
 import type { RunningTimer } from '~/app/idb';
 import { playCheck } from '~/app/sound';
+import { bringForward } from '~/app/ui';
 import type { Day } from '~/core/dates';
 import { isDone, type HabitRecord, type Mark } from '~/core/types';
 import { cn } from '~/lib/utils';
@@ -126,6 +127,7 @@ export function Bulb({
         } as CSSProperties
       }
       onPointerDown={(event) => {
+        bringForward(habit.id);
         const box = event.currentTarget.getBoundingClientRect();
         event.currentTarget.style.setProperty('--x', `${event.clientX - box.left}px`);
         event.currentTarget.style.setProperty('--y', `${event.clientY - box.top}px`);
@@ -151,6 +153,7 @@ export function Bulb({
           event.currentTarget.style.removeProperty('--x');
           event.currentTarget.style.removeProperty('--y');
         }
+        bringForward(habit.id);
         press(habit, day, isToday);
       }}
     >

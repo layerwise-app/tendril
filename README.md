@@ -51,6 +51,9 @@ from the 4th entry.
   while it draws.
 - **How plants look:** `src/garden/draw.ts` has 1 function per leaf and bloom
   shape. `src/garden/grow.ts` decides what a week of history grows into.
+- **Where plants stand:** `src/garden/bed-plan.ts`. If you add a species or
+  redraw one, update how far it reaches there; `pnpm test` says when a plant no
+  longer fits.
 - **Logo:** `public/logo.svg` is the source. Every icon in `public/` is made
   from it.
 
