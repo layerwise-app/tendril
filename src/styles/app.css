@@ -1,47 +1,267 @@
 @import 'tailwindcss' source('../');
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
 @import './design-system.css';
 
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;
     font-size: var(--font-size, 1rem);
     font-weight: var(--font-weight-body, 400);
     letter-spacing: var(--letter-spacing);
+    line-height: 1.5;
   }
   h1,
   h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-weight: var(--font-weight-heading, 600);
+  h3 {
+    font-weight: var(--font-weight-heading, 700);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
   }
-  html {
-    @apply font-sans;
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--ring);
+    outline-offset: 3px;
+  }
+  /* Keeps the page from jumping while the sans loads. */
+  @font-face {
+    font-family: 'Schibsted Fallback';
+    src: local('Arial');
+    size-adjust: 97%;
+    ascent-override: 99%;
+    descent-override: 26%;
   }
 }
 
-@layer base {
-  html {
-    color-scheme: light dark;
-  }
+/* Inside the soil, focus and controls take the soil's own colors. */
+.soil {
+  background: var(--soil);
+  color: var(--soil-foreground);
+  --ring: var(--soil-foreground);
+  --muted-foreground: var(--soil-muted);
+  --border: var(--soil-line);
+}
 
-  .using-mouse * {
-    outline: none !important;
+@utility latin {
+  font-family: var(--font-latin);
+  font-style: italic;
+  font-weight: 420;
+  letter-spacing: 0;
+}
+
+@utility numerals {
+  font-variant-numeric: lining-nums;
+}
+
+/* ---- The check: a bulb that fills with ink from where it was pressed ---- */
+
+.bulb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size, 3.75rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--soil-raised);
+  box-shadow: inset 0 0 0 2.5px var(--flower);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: scale 420ms var(--spring);
+}
+.bulb.on-paper {
+  background: var(--card);
+}
+.bulb:active {
+  scale: 0.9;
+  transition: scale 90ms ease-out;
+}
+.bulb .ink {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 230%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  color: var(--flower);
+  scale: 0;
+  rotate: -50deg;
+  transition:
+    scale 260ms cubic-bezier(0.4, 0, 0.7, 0.2),
+    rotate 260ms ease-in;
+}
+.bulb:active .ink {
+  scale: 0.3;
+  transition: scale 160ms ease-out;
+}
+.bulb[aria-pressed='true'] .ink {
+  scale: 1;
+  rotate: 0deg;
+  transition:
+    scale 460ms cubic-bezier(0.16, 0.84, 0.3, 1),
+    rotate 600ms cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+.bulb .level {
+  position: absolute;
+  inset: 0;
+  background: var(--flower);
+  opacity: 0.55;
+  translate: 0 calc(100% - var(--level, 0) * 100%);
+  transition: translate 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.bulb .face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--soil-foreground);
+  font-variant-numeric: tabular-nums;
+  transition: color 160ms;
+}
+.bulb.on-paper .face {
+  color: var(--foreground);
+}
+.bulb[aria-pressed='true'] .face {
+  color: var(--on-flower);
+}
+.bulb .tick {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.bulb[aria-pressed='true'] .tick {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 260ms 130ms ease-out;
+}
+.bulb[data-running='true'] {
+  box-shadow: inset 0 0 0 4px var(--flower);
+}
+.bulb[data-quiet='true']:not([aria-pressed='true']) {
+  background: transparent;
+  box-shadow: none;
+  outline: 1.5px dashed var(--soil-muted);
+  outline-offset: -2px;
+}
+.bulb[data-quiet='true']:focus-visible {
+  outline: 2.5px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ---- The ruler: a tape of days pulled under a fixed mark ---- */
+
+.tape {
+  overflow-x: scroll;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  cursor: grab;
+}
+.tape::-webkit-scrollbar {
+  display: none;
+}
+.tape[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+/* ---- Dialogs rise from the bottom on a phone ---- */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(12 24 18 / 0.45);
+  animation: veil 160ms ease-out;
+}
+.dark .veil {
+  background: rgb(5 8 18 / 0.65);
+}
+.sheet {
+  position: fixed;
+  z-index: 50;
+  inset: auto 0 0;
+  max-height: min(92dvh, 56rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow-lg);
+  animation: sheet 340ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@media (width >= 40rem) {
+  .sheet {
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    width: min(34rem, calc(100vw - 3rem));
+    border-radius: 1.25rem;
+    padding: 1.75rem;
+    animation-name: rise;
+  }
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(60%);
+    opacity: 0.4;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(1.25rem);
+    opacity: 0;
+  }
+}
+
+/* ---- First paint ----
+   The server can't know whether this device has a garden. A script in the head
+   can, and picks between the first-run page and a quiet, empty bed. */
+
+.garden-waiting {
+  display: none;
+}
+html.has-garden .garden-waiting {
+  display: flex;
+}
+html.has-garden .first-run[data-loading='true'] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .bulb:active {
+    scale: 1;
   }
 }
 
@@ -99,14 +319,11 @@
     0 8px 10px -6px rgb(0 0 0 / 0.1)
   );
   --shadow-2xl: var(--shadow-2xl, 0 25px 50px -12px rgb(0 0 0 / 0.25));
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
+  --color-soil: var(--soil);
+  --color-soil-foreground: var(--soil-foreground);
+  --color-soil-muted: var(--soil-muted);
+  --color-soil-line: var(--soil-line);
+  --color-soil-raised: var(--soil-raised);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -119,6 +336,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
+  --color-selected: var(--selected);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
@@ -137,4 +355,34 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* The slider on /about: a stem to pull along. */
+@layer components {
+  .grow-range {
+    appearance: none;
+    height: 2.75rem;
+    background: linear-gradient(var(--soil-muted), var(--soil-muted)) center / 100% 3px no-repeat;
+    cursor: grab;
+    border-radius: 6px;
+  }
+  .grow-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--soil-foreground);
+    border: 3px solid var(--soil);
+    transition: scale 300ms var(--spring);
+  }
+  .grow-range:active::-webkit-slider-thumb {
+    scale: 1.15;
+  }
+  .grow-range::-moz-range-thumb {
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    background: var(--soil-foreground);
+    border: 3px solid var(--soil);
+  }
 }

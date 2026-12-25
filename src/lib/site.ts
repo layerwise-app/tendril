@@ -23,16 +23,17 @@ type Site = {
 
 /** What search engines and link previews read about this site. */
 export const site: Site = {
-  name: 'My App',
-  description: 'Built with Layerwise',
+  name: 'Tendril',
+  description:
+    'A habit tracker where every habit is a plant that grows with what you did. A missed day never wipes out your progress. Free, offline, no account needed.',
   url: '',
-  image: '',
-  imageAlt: '',
+  image: '/og-image.jpg',
+  imageAlt: 'A row of drawn plants in flower above the words What you did, drawn as a plant.',
   googleSiteVerification: ''
 };
 
 /** Public pages in `/sitemap.xml`. Add every page search engines should find. */
-export const sitemapPaths: string[] = ['/'];
+export const sitemapPaths: string[] = ['/', '/about'];
 
 const requestOrigin = createIsomorphicFn()
   .server(() => getRequestUrl().origin)

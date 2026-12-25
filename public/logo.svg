@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Tendril</title>
+  <rect width="512" height="512" fill="#17382a"/>
+  <path d="M232 241V318C232 402 288 446 346 438C408 429 432 366 402 326C374 290 318 304 316 350" fill="none" stroke="#f5f3ea" stroke-width="46" stroke-linecap="round"/>
+  <path d="M232 236C176 262 70 232 40 98C156 74 236 130 232 236Z" fill="#a3cc74"/>
+  <path d="M232 236C228 130 316 60 472 84C452 206 340 268 232 236Z" fill="#f0603a"/>
+</svg>

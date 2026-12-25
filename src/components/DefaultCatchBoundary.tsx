@@ -1,53 +1,22 @@
-import {
-  ErrorComponent,
-  Link,
-  rootRouteId,
-  useMatch,
-  useRouter,
-} from '@tanstack/react-router'
-import type { ErrorComponentProps } from '@tanstack/react-router'
+import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { Wordmark } from './brand';
+import { Button } from './ui/button';
 
 export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
-  const router = useRouter()
-  const isRoot = useMatch({
-    strict: false,
-    select: (state) => state.id === rootRouteId,
-  })
-
-  console.error(error)
-
+  const router = useRouter();
+  useEffect(() => console.error(error), [error]);
   return (
-    <div className="min-w-0 flex-1 p-4 flex flex-col items-center justify-center gap-6">
-      <ErrorComponent error={error} />
-      <div className="flex gap-2 items-center flex-wrap">
-        <button
-          onClick={() => {
-            router.invalidate()
-          }}
-          className={`px-2 py-1 bg-gray-600 dark:bg-gray-700 rounded-sm text-white uppercase font-extrabold`}
-        >
-          Try Again
-        </button>
-        {isRoot ? (
-          <Link
-            to="/"
-            className={`px-2 py-1 bg-gray-600 dark:bg-gray-700 rounded-sm text-white uppercase font-extrabold`}
-          >
-            Home
-          </Link>
-        ) : (
-          <Link
-            to="/"
-            className={`px-2 py-1 bg-gray-600 dark:bg-gray-700 rounded-sm text-white uppercase font-extrabold`}
-            onClick={(e) => {
-              e.preventDefault()
-              window.history.back()
-            }}
-          >
-            Go Back
-          </Link>
-        )}
+    <div className='grid min-h-dvh place-content-center justify-items-start gap-4 p-6'>
+      <Wordmark />
+      <h1 className='max-w-md text-4xl font-extrabold tracking-[-0.03em]'>Something broke on this page</h1>
+      <p className='max-w-md text-muted-foreground'>Your garden is saved on this device and wasn’t touched. Try the page again, or go back to the garden.</p>
+      <div className='flex flex-wrap gap-2.5'>
+        <Button onClick={() => void router.invalidate()}>Try again</Button>
+        <Button asChild variant='outline'>
+          <a href='/'>Back to the garden</a>
+        </Button>
       </div>
     </div>
-  )
+  );
 }

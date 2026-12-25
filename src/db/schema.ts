@@ -1,4 +1,10 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text
+} from 'drizzle-orm/sqlite-core';
 
 // Better Auth tables. After adding an auth plugin, run
 // `pnpm run auth:generate --yes`, copy only its new tables and columns from the
@@ -73,15 +79,35 @@ export const verification = sqliteTable('verification', {
   )
 });
 
-// Define your own tables below, then run `pnpm run db:generate` to create a
-// migration. Migrations are applied to the production D1 database on publish.
-//
-// Example:
-//
-// export const posts = sqliteTable('posts', {
-//   id: integer('id').primaryKey({ autoIncrement: true }),
-//   title: text('title').notNull(),
-//   createdAt: integer('created_at', { mode: 'timestamp' })
-//     .notNull()
-//     .$defaultFn(() => new Date()),
-// });
+// Garden sync. Each row is the newest value of 1 field: a habit's name, 1 day's
+// check, a note. `src/server/garden.ts` holds every query on these tables.
+
+export const gardenRegister = sqliteTable(
+  'garden_register',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** `habit:<id>`, `entry:<habitId>:<day>`, `break:<id>`, or `prefs`. */
+    key: text('key').notNull(),
+    field: text('field').notNull(),
+    /** JSON */
+    value: text('value').notNull(),
+    /** Hybrid clock stamp of the edit; the newest one wins. */
+    at: text('at').notNull(),
+    opId: text('op_id').notNull(),
+    /** Position in the account's list of changes, for devices to catch up. */
+    seq: integer('seq').notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.key, table.field] }),
+    index('garden_register_seq_idx').on(table.userId, table.seq)
+  ]
+);
+
+export const gardenCursor = sqliteTable('garden_cursor', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  seq: integer('seq').notNull()
+});

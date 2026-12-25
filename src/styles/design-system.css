@@ -1,84 +1,100 @@
 /*
- * Design system: colors, fonts, spacing, radius, and shadows for this project.
- * Managed by Layerwise when the project uses a team design system; updates
- * replace this file. Put project-specific overrides in app.css.
+ * Tendril's design system: a botanical field notebook.
+ *
+ * Paper, ink, and soil. The page is paper with green-black ink. Controls sit
+ * in the soil, a dark band under the garden. Flower colors belong to habits
+ * and live in `src/config/tendril.ts`; the interface itself stays green.
+ * Night is its own palette, a garden after dark in midnight blue, and shares
+ * no value with day.
  */
 
-@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/newsreader/wght-italic.css';
 
 :root {
-  --font-body: 'Outfit Variable', sans-serif;
-  --font-display: 'Outfit Variable', sans-serif;
+  --font-body: 'Schibsted Grotesk Variable', 'Schibsted Fallback', sans-serif;
+  --font-display: 'Schibsted Grotesk Variable', 'Schibsted Fallback', sans-serif;
+  --font-latin: 'Newsreader Variable', Georgia, serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-size: 1rem;
   --font-weight-body: 400;
-  --font-weight-heading: 600;
+  --font-weight-heading: 700;
   --letter-spacing: 0em;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(50% 0.134 242.749);
-  --primary-foreground: #fff;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+
+  --background: #f5f3ea;
+  --foreground: #17281f;
+  --card: #fbfaf4;
+  --card-foreground: #17281f;
+  --popover: #fbfaf4;
+  --popover-foreground: #17281f;
+  --primary: #1f4d38;
+  --primary-foreground: #f7f6ec;
+  --secondary: #e7e6d6;
+  --secondary-foreground: #17281f;
+  --muted: #ebe9dc;
+  --muted-foreground: #526157;
+  --selected: #fbfaf4;
+  --accent: #dfe6cf;
+  --accent-foreground: #17281f;
+  --destructive: #a5311b;
+  --border: #d5d2c0;
+  --input: #838a76;
+  --ring: #1f4d38;
+  --chart-1: #1f4d38;
+  --chart-2: #6f9a63;
+  --chart-3: #b9c79b;
+  --chart-4: #d5d2c0;
+  --chart-5: #526157;
+
+  /* The dark band the controls are planted in. */
+  --soil: #17382a;
+  --soil-foreground: #f1f0e2;
+  --soil-muted: #a9bfae;
+  --soil-line: #3b5c4a;
+  --soil-raised: #21483a;
+
   --radius: 0.625rem;
   --spacing: 0.25rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(50% 0.134 242.749);
-  --sidebar-primary-foreground: #fff;
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  --shadow-lg: 0 24px 60px -20px rgb(23 40 31 / 0.35);
+
+  --spring: linear(
+    0, 0.21 6%, 0.68 14%, 1.02 22%, 1.13 29%, 1.12 35%, 1.02 48%, 0.98 57%,
+    0.985 68%, 1.002 84%, 1
+  );
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(74.6% 0.16 232.661);
-  --primary-foreground: oklch(29.3% 0.066 243.157);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(74.6% 0.16 232.661);
-  --sidebar-primary-foreground: oklch(29.3% 0.066 243.157);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #171e33;
+  --foreground: #e8ebe1;
+  --card: #1e2741;
+  --card-foreground: #e8ebe1;
+  --popover: #1e2741;
+  --popover-foreground: #e8ebe1;
+  --primary: #a5d3bc;
+  --primary-foreground: #0d1a24;
+  --secondary: #2a3452;
+  --secondary-foreground: #e8ebe1;
+  --muted: #222b47;
+  --muted-foreground: #a7b2c8;
+  --selected: #41507c;
+  --accent: #2c3d58;
+  --accent-foreground: #e8ebe1;
+  --destructive: #ff9d85;
+  --border: #323d5e;
+  --input: #6d7b9f;
+  --ring: #a5d3bc;
+  --chart-1: #a5d3bc;
+  --chart-2: #6da394;
+  --chart-3: #466c74;
+  --chart-4: #323d5e;
+  --chart-5: #a7b2c8;
+
+  --soil: #0c1122;
+  --soil-foreground: #e8ebe1;
+  --soil-muted: #94a1ba;
+  --soil-line: #2c3654;
+  --soil-raised: #1a2340;
+
+  --shadow-lg: 0 24px 60px -16px rgb(0 0 0 / 0.6);
 }
